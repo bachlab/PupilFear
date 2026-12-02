@@ -8,14 +8,10 @@ analysis. It downloads the source data from the
 Zenodo, converts each dataset to a common [BIDS](https://bids.neuroimaging.io/)
 layout (following BEP020 and BEP045 where applicable), supports a gaze
 quality-control workflow, and combines the converted datasets into one Corpus.
-The Corpus is the input to PupilBench.
-
-Dataset-specific differences are defined in the JSON descriptors in
-`pupilfear/descriptors`.
 
 ## Source datasets
 
-| Dataset | Zenodo record | Licence |
+| Dataset | Zenodo record | License |
 |---|---|---|
 | DoxMem2 | [10.5281/zenodo.3460921](https://doi.org/10.5281/zenodo.3460921) | CC-BY-4.0 |
 | FER01 | [10.5281/zenodo.5650832](https://doi.org/10.5281/zenodo.5650832) | CC-BY-4.0 |
@@ -39,8 +35,6 @@ currently be downloaded or converted with PupilFear.
 2. PowerShell, if you want to use the optional batch scripts for gaze quality
    control and correction
 3. Enough disk space for the downloaded, converted and combined datasets
-
-MATLAB and PsPM are not required to create the Corpus.
 
 ## Installation
 
@@ -142,10 +136,9 @@ combine them:
 pupilfear combine --verbose
 ```
 
-Every folder in `Converted_Datasets` must be one of the datasets listed above.
-
 This creates the `Corpus` folder. Use `--force` only when an existing
-non-empty Corpus should be replaced.
+non-empty Corpus should be replaced. Every folder in `Converted_Datasets` must
+be one of the datasets listed above.
 
 ### Command help
 
@@ -157,9 +150,9 @@ pupilfear gaze-qc --help
 pupilfear fix-gaze --help
 ```
 
-## Data licences
+## Data licenses
 
-Converted datasets keep the licence of their source dataset. A Corpus that
+Converted datasets keep the license of their source dataset. A Corpus that
 includes SC4B is licensed CC-BY-SA-4.0, because the ShareAlike terms of SC4B
 apply to the combined data. A Corpus without SC4B is licensed CC-BY-4.0. The
 `dataset_description.json` and `README` of the Corpus record this
