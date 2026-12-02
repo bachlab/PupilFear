@@ -1,13 +1,17 @@
 # PupilFear
 
 <img src="docs/Logo_PupilFear.png" alt="PupilFear logo" align="right" height="150" hspace="10">
+Continuous pupil size data from N = 361 participants undergoing fear conditioning with different ISIs and different settings, combining data from 12 experiments.
 
-PupilFear prepares public fear-conditioning pupillometry datasets for joint
-analysis. It downloads the source data from the
-[PsPM open data collection](https://bachlab.github.io/PsPM/opendata/) on
-Zenodo, converts each dataset to a common [BIDS](https://bids.neuroimaging.io/)
-layout (following BEP020 and BEP045 where applicable), supports a gaze
-quality-control workflow, and combines the converted datasets into one Corpus.
+## Description
+
+PupilFear converts public fear-conditioning pupillometry datasets from the
+[PsPM open data collection](https://bachlab.github.io/PsPM/opendata/) to the
+[BIDS](https://bids.neuroimaging.io/) format, following the BEP020 and BEP045
+extensions where applicable, and can combine them into a single corpus. The
+source datasets are downloaded from Zenodo. Dataset-specific differences are
+defined in configuration. PupilFear also includes tools to check and correct
+gaze data.
 
 ## Source datasets
 
@@ -150,15 +154,19 @@ pupilfear gaze-qc --help
 pupilfear fix-gaze --help
 ```
 
-## Data licenses
+## Source data and citation
+
+PupilFear does not include any physiological data. Each dataset is downloaded
+from its Zenodo record, and the record's license and citation apply to the
+data. Every converted dataset lists its authors and Zenodo source in
+`dataset_description.json`. Please cite the original datasets when you use
+the converted data, and cite [Heij et al. (2026). preprint](https://osf.io/preprints/psyarxiv/nqwe5_v1) for the collection.
 
 Converted datasets keep the license of their source dataset. A Corpus that
 includes SC4B is licensed CC-BY-SA-4.0, because the ShareAlike terms of SC4B
 apply to the combined data. A Corpus without SC4B is licensed CC-BY-4.0. The
 `dataset_description.json` and `README` of the Corpus record this
 automatically.
-
-If you use the data, please cite the source datasets listed above.
 
 ## Development
 
