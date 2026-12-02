@@ -7,11 +7,11 @@ Continuous pupil size data from N = 361 participants undergoing fear conditionin
 
 PupilFear converts public fear-conditioning pupillometry datasets from the
 [PsPM open data collection](https://bachlab.github.io/PsPM/opendata/) to the
-[BIDS](https://bids.neuroimaging.io/) format, following the BEP020 and BEP045
-extensions where applicable, and can combine them into a single corpus. The
-source datasets are downloaded from Zenodo. Dataset-specific differences are
-defined in configuration. PupilFear also includes tools to check and correct
-gaze data.
+[M-BIDS](https://github.com/bachlab/M-BIDS) format consistent with
+[BIDS](https://bids.neuroimaging.io/), and can combine them into a single
+corpus. The source datasets are downloaded from Zenodo.
+Dataset-specific differences are defined in configuration. PupilFear also
+includes tools to check and correct gaze data.
 
 ## Source datasets
 
