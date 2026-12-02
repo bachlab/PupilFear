@@ -1,0 +1,123 @@
+{
+    "dataset_name": "PIT2",
+    "dataset_description": {
+        "Authors": [
+            "Xia, Y.",
+            "Gurkina, A.",
+            "Bach, D.R."
+        ], 
+        "License": "CC-BY-4.0",
+        "Description": "PSR measurements in a delay fear conditioning task with visual CS and electrical US"
+    },
+    "CS_type": "visual",
+    "US_type": "electrical",     
+    "num_subjects": 38,
+    "in_subIndex_style": "01",
+    "out_subIndex_style": "01",
+    "num_sessions": 1,
+    "in_sesIndex_style": "1",
+    "out_sesIndex_style": "01",
+    "marker_data_offset": 0,
+    "experiment_setup": {
+        "SOA": 3.5,
+        "CSUSCotermination": true,
+        "CSDuration": 4.0,
+        "USDuration": 0.5,
+        "ScreenRefreshRate": 60,
+        "ScreenSizePixels": [
+            1152,
+            864
+        ],
+        "ScreenSizeMillimeters": [
+            312.42,
+            226.89
+        ],
+        "CalibrationType": "HV9",
+        "MaximalCalibrationError": null,
+        "AverageCalibrationError": null,
+        "SamplingFrequency": 500,
+        "EyetrackingGeometry": {
+            "distances": {
+                "EyeToCameraX": 495,
+                "EyeToCameraY": 50,
+                "EyeToCameraZ": 510,
+                "EyeToScreenTopLeftX": 700,
+                "EyeToScreenTopLeftY": 50,
+                "EyeToScreenTopLeftZ": 700
+            },
+            "distanceUnits": "mm"
+        }
+    },
+    "files": {
+        "subject_metadata_file": "DatasetName_cogent_subIndex_sn2.mat",
+        "trial_info_file": "DatasetName_cogent_subIndex_sn2.mat",
+        "subject_pupil_data_file": "DatasetName_pupil_subIndex_sn2.mat"
+    },
+    "cogent_pupil_map": "one_to_one",
+    "multiple_blocks_per_congent_file": false,
+    "multiple_blocks_per_pupil_file": false,
+    "subject_info": {
+        "age": {
+            "location": "subject/age/0/0/0/0",
+            "dtype": "number"
+        },
+        "gender": {
+            "location": "subject/gender/0/0/0",
+            "dtype": "string"
+        }
+    },
+    "trial_info": {
+        "trial_data_keys": {
+            "column_type": "dataKey/column_type/0",
+            "column_index": "dataKey/column_index/0",
+            "column_description": "dataKey/column_description/0"
+        },
+        "trial_data": "data",
+        "trial_data_keymap": "keymap",
+        "trial_data_keynames": "keynames",
+        "eyelink_trackdist": "subject/eyelink_trackdist/0/0/0/0",
+        "eyelink_trackdist_unit": "subject/distance_unit/0/0/0"
+    },
+    "pupil_data": {
+        "infos": {
+            "import_date": "infos/0/0/0/0",
+            "source": {
+                "chan": "infos/source/0/0/chan/0/0",
+                "marker_channel_index": 1,
+                "chan-stats": {
+                    "nan_ratio": "infos/source/0/0/chan_stats/0/0/chanIndex/0/nan_ratio/0/0/0/0",
+                    "blink_ratio": "infos/source/0/0/chan_stats/0/0/chanIndex/0/blink_ratio/0/0/0/0",
+                    "other_ratio": "infos/source/0/0/chan_stats/0/0/chanIndex/0/other_ratio/0/0/0/0"
+                },
+                "gaze_coords": {
+                    "xmin": "infos/source/0/0/gaze_coords/0/0/xmin/0/0/0/0",
+                    "ymin": "infos/source/0/0/gaze_coords/0/0/ymin/0/0/0/0",
+                    "xmax": "infos/source/0/0/gaze_coords/0/0/xmax/0/0/0/0",
+                    "ymax": "infos/source/0/0/gaze_coords/0/0/ymax/0/0/0/0"
+                },
+                "elcl_proc": "infos/source/0/0/elcl_proc/0/0/0",
+                "eyesObserved": "infos/source/0/0/eyesObserved/0/0/0",
+                "best_eye": "infos/source/0/0/best_eye/0/0/0",
+                "type": "infos/source/0/0/type/0/0/0",
+                "file": "infos/source/0/0/file/0/0/0"
+            },
+            "duration": "infos/0/0/2/0/0",
+            "duration_info": "infos/0/0/3/0"
+        },
+        "data": {
+            "raw": "data",
+            "num_channels": 11,
+            "marker_channel_index": 1,
+            "data": "chanIndex/0/data/0/0",
+            "markerinfo": {
+                "value": "chanIndex/0/markerinfo/0/0/value/0/0",
+                "name": "chanIndex/0/markerinfo/0/0/name/0/0"
+            },
+            "chan_header": {
+                "chantypes": "chanIndex/0/header/0/0/chantype/0/0/0",
+                "chan_units": "chanIndex/0/header/0/0/units/0/0/0",
+                "chan_sr": "chanIndex/0/header/0/0/sr/0/0/0/0"
+            }
+        }
+    }
+}

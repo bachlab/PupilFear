@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pupilfear"
+version = "0.1.0"
+description = "Download and convert public fear-conditioning pupillometry datasets into a BIDS corpus."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+classifiers = [
+  "License :: OSI Approved :: GNU Affero General Public License v3",
+  "Programming Language :: Python :: 3",
+]
+authors = [
+  { name = "Sourav Kulkarni" },
+  { name = "Dominik Bach" },
+  { name = "Jurjen Heij" },
+  { name = "Abdul Wahab Madni" },
+]
+maintainers = [
+  { name = "CAIAN", email = "caian.admin@uni-bonn.de" },
+]
+dependencies = [
+  "matplotlib>=3.7",
+  "numpy>=1.24,<2.3",
+  "pandas>=2.0",
+  "requests>=2.28",
+  "scipy>=1.10",
+]
+
+[project.urls]
+Homepage = "https://github.com/bachlab/PupilFear"
+Issues = "https://github.com/bachlab/PupilFear/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+pupilfear = "pupilfear.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pupilfear*"]
+
+[tool.setuptools.package-data]
+pupilfear = ["descriptors/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
