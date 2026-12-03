@@ -1,11 +1,11 @@
 # PupilFear
 
 <img src="docs/Logo_PupilFear.png" alt="PupilFear logo" align="right" height="150" hspace="10">
-Continuous pupil size data from N = 361 participants undergoing fear conditioning with different ISIs and different settings, combining data from 12 experiments.
+Continuous eyetracking data from N = 361 participants undergoing fear conditioning with different ISIs and different settings, combining data from 12 experiments.
 
 ## Description
 
-PupilFear converts public fear-conditioning pupillometry datasets from the
+PupilFear converts public fear-conditioning eyetracking datasets (including pupillometry) from the
 [PsPM open data collection](https://bachlab.github.io/PsPM/opendata/) to the
 [M-BIDS](https://github.com/bachlab/M-BIDS) format consistent with
 [BIDS](https://bids.neuroimaging.io/), and can combine them into a single
