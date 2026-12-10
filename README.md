@@ -30,21 +30,16 @@ includes tools to check and correct gaze data.
 | VC7B | [10.5281/zenodo.5573833](https://doi.org/10.5281/zenodo.5573833) | CC-BY-4.0 |
 | ViS | [10.5281/zenodo.4290767](https://doi.org/10.5281/zenodo.4290767) | CC-BY-4.0 |
 
-Descriptors for FSS7B and VC1F are also included, but these datasets cannot
-currently be downloaded or converted with PupilFear.
-
 ## System requirements
 
 1. Python 3.10 or newer
-2. PowerShell, if you want to use the optional batch scripts for gaze quality
-   control and correction
-3. Enough disk space for the downloaded, converted and combined datasets
+2. Enough disk space for the downloaded, converted and combined datasets
 
 ## Installation
 
 Clone the repository and install the package:
 
-```powershell
+```python
 git clone https://github.com/bachlab/PupilFear.git
 cd PupilFear
 python -m pip install .
@@ -52,15 +47,18 @@ python -m pip install .
 
 ## Usage
 
-Run the commands below from the repository root. By default the data are
+Run the commands below from the repository root.
+By default the data are
 stored in `Datasets`, `Converted_Datasets` and `Corpus` in the current
-directory. Every location can be changed with command-line options.
+directory.
+Every location can be changed with command-line options.
 
 ### 1. Download the datasets
 
-```powershell
+```python
 pupilfear list
 pupilfear download FER01
+
 # or download every configured dataset
 pupilfear download all
 ```
@@ -70,65 +68,61 @@ pupilfear download all
 
 ### 2. Convert to BIDS
 
-```powershell
+```python
+# convert them all
+pupilfear convert all
+
+# convert specific datasets
 pupilfear convert DoxMem2 FER01 FER02 FSS6B LI LSOA PIT1 PIT2 PubFe SC4B VC7B ViS --verbose
 ```
 
-This writes one BIDS dataset per source dataset to `Converted_Datasets`. To
-convert one dataset, give its name. Use `--overwrite` to replace an existing
-conversion:
+3. Fix calibration issues
 
-```powershell
-pupilfear convert DoxMem2 --verbose --overwrite
+Calibration problems can make gaze data look shifted.
+This can affect later preprocessing, for example with ``pspm_find_valid_fixations``.
+To apply the correction to same participants as described in Heij, et al., (2027), use:
+
+```python
+# apply gaze fix to predefined participants (N=6)
+pupilfear fix-gaze --input-dir "Z:\PupilFear\Converted Datasets"
 ```
 
-### 3. Check and correct gaze data (optional)
+To manually inspect gaze quality, run the QC command.
+Do note that the estimator is rather conservative, so make sure to inspect manually.
+```python
+pupilfear gaze-gc --input-dir "Z:\PupilFear\Converted Datasets" --out "Z:\PupilFear\GazeQC"
 
-Calibration problems can make gaze data look shifted. This can affect later
-preprocessing, for example with `pspm_find_valid_fixations`. The scripts in
-`scripts` create a quality-control plot for every recording and can correct
-the most obvious shifts.
+```
 
-Create the plots and a `qc_summary.tsv` for each dataset:
-
-```powershell
-$rootIn  = "Converted_Datasets"
-$rootOut = "GazeQC"
-
-Get-ChildItem -Path $rootIn -Directory | ForEach-Object {
-    $outputPath = Join-Path $rootOut $_.Name
-    if (Test-Path (Join-Path $outputPath "qc_summary.tsv")) {
-        Write-Host "Skipping $($_.Name) (qc_summary.tsv exists)"
-        return
-    }
-    .\scripts\pf_gazeqc.ps1 -InputFolder $_.FullName -OutputFolder $outputPath
+Inspect the ``*.png`` images.
+Replace or append recordings to ``pupilfear/gaze_fix_paths.py``:
+```python
+# files are relative to 'rootIn', e.g., 'Z:\PupilFear\Converted Datasets'
+# wildcard extend to sessions, runs, eye-recording, etc.
+GAZE_FIX_PATTERNS = {
+    "DoxMem2": (
+        "sub-15/ses-*/beh/sub-15_ses-*_physio.tsv.gz",
+    ),
+    "FER02": (
+        "sub-48/ses-02/beh/sub-48_ses-02_task-fearconditioning_recording-eye1_physio.tsv.gz",
+    ),
+    "LSOA": (
+        "sub-14/ses-*/beh/sub-14_ses-*_physio.tsv.gz",
+        "sub-18/ses-*/beh/sub-18_ses-*_physio.tsv.gz",
+    ),
+    "SC4B": (
+        "sub-09/ses-*/beh/sub-09_ses-*_physio.tsv.gz",
+        "sub-10/ses-*/beh/sub-10_ses-*_physio.tsv.gz",
+    ),
 }
 ```
 
-Inspect the `*.png` images. Add an `apply_fix` column to `qc_summary.tsv` and
-set it to `True` for the recordings you want to correct. For example, with pandas:
-
+and run:
 ```python
-import pandas as pd
-
-dataset = "VC7B"
-file = f"GazeQC/{dataset}/qc_summary.tsv"
-df = pd.read_csv(file, sep="\t")
-df["apply_fix"] = df["subject"].isin(["sub-09", "sub-10"])
-df.to_csv(file, sep="\t", index=False)
+pupilfear fix-gaze --input-dir "Z:\PupilFear\Converted Datasets"
 ```
 
-Then correct the selected recordings:
-
-```powershell
-.\scripts\pf_fix_gaze.ps1 -InputFolder "GazeQC\VC7B\qc_summary.tsv"
-```
-
-Files are corrected in place. The JSON sidecar of each corrected file records
-the transformation, the script parameters and the shift values.
-
-Without PowerShell, `pupilfear gaze-qc` and `pupilfear fix-gaze` process one
-recording at a time.
+Files are corrected in place. The JSON sidecar of each corrected file records the transformation, the script parameters and the shift values.
 
 ### 4. Create the Corpus
 
@@ -136,7 +130,7 @@ Optionally, first check the converted datasets with the
 [BIDS validator](https://bids-standard.github.io/bids-validator/). Then
 combine them:
 
-```powershell
+```python
 pupilfear combine --verbose
 ```
 
@@ -146,7 +140,7 @@ be one of the datasets listed above.
 
 ### Command help
 
-```powershell
+```python
 pupilfear download --help
 pupilfear convert --help
 pupilfear combine --help
@@ -170,7 +164,7 @@ automatically.
 
 ## Development
 
-```powershell
+```python
 python -m pip install -e ".[dev]"
 python -m pytest
 ```

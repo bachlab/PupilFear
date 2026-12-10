@@ -17,7 +17,6 @@ from pupilfear.convert.utils import (
 
 from pupilfear.helpers import (
     save_json,
-    corpus_license,
     create_dataset_description,
     create_readme,
     BIDS_version,
@@ -117,9 +116,6 @@ def combine_datasets(
             )
 
     print_msg(f"{len(datasets)} BIDS formatted datasets found.\n", verbose)
-
-    # Check licences before an existing Corpus is cleared or files are written.
-    corpus_license(datasets)
 
     os.makedirs(pupilbench_output_path, exist_ok=True)
     if os.listdir(pupilbench_output_path):
@@ -239,14 +235,12 @@ def combine_datasets(
     # dataset_description & README
     create_dataset_description(
         pupilbench_output_path,
-        bids_version=BIDS_version,
-        datasets=datasets,
+        bids_version=BIDS_version
     )
 
     create_readme(
         pupilbench_output_path,
-        bids_version=BIDS_version,
-        datasets=datasets,
+        bids_version=BIDS_version
     )
 
     return {

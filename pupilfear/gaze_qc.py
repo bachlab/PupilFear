@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """
-gaze_qc_plot.py
+gaze_qc.py
 
-CLI wrapper to generate a high-quality gaze QC plot from a BIDS-like physio.tsv.gz file.
+Generate gaze QC plots for a BIDS-like physio file or a directory of datasets.
 Assumes project utilities already exist:
   - load_json
   - read_physio_tsv_headerless
   - qc_gaze_flag
 
 Example:
-  pupilfear gaze-qc "path/to/sub-03_ses-01_task-fearconditioning_recording-eye1_physio.tsv.gz" \
-    --out "sub-03_ses-01_eye1_gaze_qc.png"
+  pupilfear gaze-qc sub-03_ses-01_task-fearconditioning_recording-eye1_physio.tsv.gz
+  pupilfear gaze-qc --input-dir Converted_Datasets
+  pupilfear gaze-qc --input-dir Converted_Datasets DatasetA DatasetB --out Gaze_QC
 """
 
 from __future__ import annotations
 
 import argparse
-import os
+import sys
+from collections import Counter
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -33,13 +35,24 @@ def _default_out_path(in_file: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
-        description="Generate gaze QC plot from physio.tsv.gz + sidecar json and events json."
+        description="Generate gaze QC plots for a recording or converted datasets."
     )
-    ap.add_argument("in_file", help="Input physio TSV.GZ file (e.g., ..._recording-eye1_physio.tsv.gz)")
+    ap.add_argument(
+        "inputs", nargs="*", metavar="FILE_OR_DATASET",
+        help="One physio TSV.GZ file, or dataset folder names when using --input-dir.",
+    )
+    ap.add_argument(
+        "--input-dir", type=Path,
+        help="Search this directory recursively for eye recordings. Dataset names restrict the search to matching subfolders.",
+    )
     ap.add_argument(
         "--out",
-        default=None,
-        help="Output image path (PNG). Default: alongside input with _gaze_qc.png suffix.",
+        type=Path,
+        help=(
+            "Output directory in batch mode, with one folder per dataset when scanning a dataset root. "
+            "In single-file mode, use an image path or an existing directory. "
+            "Defaults to saving plots alongside recordings."
+        ),
     )
     ap.add_argument("--dpi", type=int, default=300, help="Output DPI (default: 300)")
     ap.add_argument("--figsize", type=float, nargs=2, default=(7.5, 6.0),
@@ -60,15 +73,93 @@ def main(argv: list[str] | None = None) -> int:
         help="Override margin in px (otherwise uses 10px). Ignored if --margin-mm is set.",
     )
 
-    args = ap.parse_args(argv)
+    args = ap.parse_intermixed_args(argv)
+    out = args.out.expanduser() if args.out is not None else None
 
-    in_file = args.in_file
-    if not os.path.exists(in_file):
+    if args.input_dir is None:
+        if len(args.inputs) != 1:
+            ap.error("provide one physio TSV.GZ file or use --input-dir")
+        in_file = args.inputs[0]
+        if out is not None and out.is_dir():
+            out = out / Path(_default_out_path(in_file)).name
+        return _plot_file(in_file, args, str(out) if out is not None else None)
+
+    root = args.input_dir.expanduser()
+    if not root.is_dir():
+        ap.error(f"Input directory does not exist: {root}")
+    if out is not None and out.exists() and not out.is_dir():
+        ap.error(f"Batch output must be a directory: {out}")
+
+    if args.inputs and args.inputs != ["all"]:
+        if "all" in args.inputs:
+            ap.error("'all' cannot be combined with dataset names")
+        subdirs = {path.name: path for path in root.iterdir() if path.is_dir()}
+        unknown = sorted(set(args.inputs) - subdirs.keys())
+        if unknown:
+            ap.error(f"Unknown dataset folder(s) under {root}: {', '.join(unknown)}")
+        dataset_dirs = [subdirs[name] for name in dict.fromkeys(args.inputs)]
+    else:
+        dataset_dirs = [root]
+    return _plot_datasets(root, dataset_dirs, out, args)
+
+
+def _plot_datasets(
+    root: Path, dataset_dirs: list[Path], out: Path | None, args: argparse.Namespace
+) -> int:
+    plotted = 0
+    failed = 0
+    empty = 0
+    has_dataset_description = (root / "dataset_description.json").is_file()
+    output_counts: Counter[Path] = Counter()
+    for dataset_dir in dataset_dirs:
+        recordings = sorted(
+            path for path in dataset_dir.rglob("*_recording-eye*_physio.tsv.gz")
+            if path.is_file()
+        )
+        if not recordings:
+            print(f"No eye recordings found under {dataset_dir}", file=sys.stderr)
+            empty += 1
+        for path in recordings:
+            try:
+                out_path = None
+                if out is not None:
+                    output_dir = out
+                    if dataset_dir != root:
+                        output_dir = out / dataset_dir.name
+                    elif not has_dataset_description:
+                        relative = path.relative_to(root)
+                        first = relative.parts[0]
+                        if len(relative.parts) > 1 and not (
+                            first.startswith(("sub-", "ses-")) or first == "physio"
+                        ):
+                            output_dir = out / first
+
+                    output_dir.mkdir(parents=True, exist_ok=True)
+                    output = output_dir / Path(_default_out_path(str(path))).name
+                    output_counts[output] += 1
+                    duplicate = output_counts[output]
+                    if duplicate > 1:
+                        output = output.with_name(f"{output.stem}.{duplicate}{output.suffix}")
+                    out_path = str(output)
+                _plot_file(str(path), args, out_path)
+            except (OSError, ValueError, KeyError) as error:
+                print(f"Failed to plot {path}: {error}", file=sys.stderr)
+                failed += 1
+            else:
+                plotted += 1
+
+    print(f"Plotted {plotted} of {plotted + failed} eye recordings.")
+    return int(bool(failed or empty))
+
+
+def _plot_file(in_file: str, args: argparse.Namespace, out_path: str | None = None) -> int:
+    in_path = Path(in_file)
+    if not in_path.is_file():
         raise FileNotFoundError(f"{in_file} does not exist.")
 
     # Sidecar JSON for physio file
-    in_json = in_file.replace("tsv.gz", "json")
-    if not os.path.exists(in_json):
+    in_json = str(in_path.with_name(in_path.name.removesuffix(".tsv.gz") + ".json"))
+    if not Path(in_json).is_file():
         raise FileNotFoundError(f"Sidecar json does not exist: {in_json}")
 
     # Import your project utilities (assumed to exist)
@@ -117,25 +208,27 @@ def main(argv: list[str] | None = None) -> int:
         title = Path(in_file).stem.replace("_physio", "")
 
     # Ensure high-quality output
-    plt.close("all")
     plt.rcParams["savefig.dpi"] = args.dpi
     plt.rcParams["figure.dpi"] = args.dpi
 
     fig, ax = plt.subplots(figsize=tuple(args.figsize), dpi=args.dpi)
 
     # Run QC + plot
-    out_path = args.out or _default_out_path(in_file)
-    res = qc_gaze_flag(
-        eye1,
-        screen_size=screen_mm,
-        margin_px=margin_px_equiv_mm,
-        outside_frac_thresh=args.outside_frac_thresh,
-        spread_iqr_frac_min=args.spread_iqr_frac_min,
-        plot=True,
-        ax=ax,
-        title=title,
-        save_path=out_path
-    )
+    out_path = out_path or _default_out_path(in_file)
+    try:
+        res = qc_gaze_flag(
+            eye1,
+            screen_size=screen_mm,
+            margin_px=margin_px_equiv_mm,
+            outside_frac_thresh=args.outside_frac_thresh,
+            spread_iqr_frac_min=args.spread_iqr_frac_min,
+            plot=True,
+            ax=ax,
+            title=title,
+            save_path=out_path,
+        )
+    finally:
+        plt.close(fig)
 
     # Print result summary to stdout
     flag = res.get("flag")

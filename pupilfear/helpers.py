@@ -203,61 +203,18 @@ def create_bidsignore(
 
 
 
-DESCRIPTORS_DIR = Path(__file__).resolve().parent / "descriptors"
-
-
-def dataset_license(dataset: str) -> str:
-    """Return the source licence recorded in a dataset descriptor."""
-    descriptor = DESCRIPTORS_DIR / f"dataset_descriptor_{dataset}.json"
-    if not descriptor.is_file():
-        raise ValueError(f"No dataset descriptor for: {dataset}")
-    license_id = load_json(descriptor).get("dataset_description", {}).get("License")
-    if not license_id:
-        raise ValueError(f"No licence recorded for dataset: {dataset}")
-    return license_id
-
-
-def corpus_license(datasets) -> str:
-    """Return one licence that covers every dataset in a combined corpus."""
-    licenses = {dataset_license(dataset) for dataset in datasets}
-    if not licenses:
-        raise ValueError("No datasets given")
-    if len(licenses) == 1:
-        return licenses.pop()
-    # CC-BY material may be shared under CC-BY-SA, but not the reverse.
-    if licenses <= {"CC-BY-4.0", "CC-BY-SA-4.0"}:
-        return "CC-BY-SA-4.0"
-    raise ValueError(
-        "No single corpus licence covers: " + ", ".join(sorted(licenses))
-    )
-
-
-def _included_datasets(datasets=None) -> list[str]:
-    if datasets is None:
-        return [name.removeprefix("PsPM-") for name in raw_datasets_download_links]
-    return list(datasets)
-
-
-def create_dataset_description(
-    bids_root: str,
-    bids_version: str = "1.1.0",
-    datasets=None,
-):
+def create_dataset_description(bids_root: str, bids_version:str="1.1.0"):
     """
     Create a BIDS-compliant dataset_description.json for a consolidated
     pupillometry dataset following BEP020/BEP045.
-
+    
     Parameters
     ----------
     bids_root : str or Path
         Path to the root folder of the final BIDS dataset.
-    datasets : list of str, optional
-        Names of the datasets in the corpus. Used for the source list and
-        the corpus licence. Defaults to every downloadable dataset.
     """
     bids_root = Path(bids_root)
     bids_root.mkdir(parents=True, exist_ok=True)
-    datasets = _included_datasets(datasets)
 
     dataset_description = {
         "Name": "BIDS Pupillometry Dataset (Consolidated from PsPM Public Datasets)",
@@ -290,7 +247,7 @@ def create_dataset_description(
             {
                 "Name": "PsPM-to-BIDS Converter",
                 "Version": "1.0.0",
-                "CodeURL": "https://github.com/bachlab/PupilFear"
+                "CodeURL": "https://gitlab.com/bachlab/methods/PupilFear"
             }
         ],
 
@@ -301,10 +258,9 @@ def create_dataset_description(
                 "URL": url
             }
             for name, url in raw_datasets_download_links.items()
-            if name.removeprefix("PsPM-") in datasets
         ],
 
-        "License": corpus_license(datasets),
+        "License": "CC-BY-4.0",
 
         "GeneratedDate": str(date.today()),
 
@@ -319,26 +275,18 @@ def create_dataset_description(
 
 
 
-def create_readme(bids_root: str, bids_version: str = "1.1.0", datasets=None):
+def create_readme(bids_root: str, bids_version:str="1.1.0"):
     """
     Create a human-readable README file for the consolidated
     BIDS pupillometry dataset.
-
+    
     Parameters
     ----------
     bids_root : str or Path
         Path to the root folder of the final BIDS dataset.
-    datasets : list of str, optional
-        Names of the datasets in the corpus, used for the licence statement.
-        Defaults to every downloadable dataset.
     """
     bids_root = Path(bids_root)
     bids_root.mkdir(parents=True, exist_ok=True)
-    datasets = _included_datasets(datasets)
-    license_id = corpus_license(datasets)
-    license_lines = "\n".join(
-        f"- {dataset}: {dataset_license(dataset)}" for dataset in sorted(datasets)
-    )
 
     readme_text = f"""
 BIDS Pupillometry Dataset
@@ -381,9 +329,8 @@ If you use this dataset in research, please:
 
 License
 -------
-This consolidated dataset is distributed under {license_id}.
-Each source dataset keeps its own licence:
-{license_lines}
+This consolidated dataset is distributed under CC-BY-4.0.
+Individual source datasets may have additional licensing requirements.
 
 Generated On
 ------------

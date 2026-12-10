@@ -347,7 +347,7 @@ def export_as_BIDS(
         {
             "Name": "PsPM-to-BIDS Converter",
             "Version": "1.0.0",
-            "CodeURL": "https://github.com/bachlab/PupilFear"
+            "CodeURL": "https://gitlab.com/bachlab/methods/PupilFear"
         }
     ]
 

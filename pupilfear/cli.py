@@ -70,7 +70,7 @@ def _parser() -> argparse.ArgumentParser:
     combine.add_argument("--force", action="store_true")
     combine.add_argument("--verbose", action="store_true")
 
-    commands.add_parser("gaze-qc", help="generate a gaze quality-control plot")
+    commands.add_parser("gaze-qc", help="generate gaze quality-control plots for a file or datasets")
     commands.add_parser("fix-gaze", help="recenter gaze coordinates")
     return parser
 

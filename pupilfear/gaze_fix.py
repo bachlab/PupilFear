@@ -5,8 +5,8 @@ pf_fix_gaze.py
 Fix gaze coordinates by shifting the densest (histogram-peak) fixation cluster
 to screen center, using ScreenSize from the paired *_events.json.
 
-Input:  a BIDS-like ..._physio.tsv.gz
-Output: corrected ..._physio.tsv.gz (default: alongside input, suffix _fixcorr)
+Input:  a BIDS-like ..._physio.tsv.gz or a root of converted datasets
+Output: corrected ..._physio.tsv.gz (default: in place)
         and optionally a small JSON sidecar with the applied shift.
 """
 
@@ -15,8 +15,10 @@ from __future__ import annotations
 import os
 import copy
 import argparse
+import sys
 from pathlib import Path
 
+from pupilfear.gaze_fix_paths import GAZE_FIX_PATTERNS
 from pupilfear.helpers import (
     load_json,
     save_json,
@@ -58,20 +60,72 @@ def default_out_path(in_file: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Fix gaze coordinates by histogram-peak fixation centering.")
-    ap.add_argument("in_file", help="Input physio TSV.GZ (e.g., ..._physio.tsv.gz)")
-    ap.add_argument("--out", default=None, help="Output TSV.GZ (default: add _fixcorr alongside input)")
+    inputs = ap.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("in_file", nargs="?", help="Input physio TSV.GZ")
+    inputs.add_argument(
+        "--input-dir", type=Path,
+        help="Root containing converted dataset folders. Correct configured files in place.",
+    )
+    ap.add_argument("--out", help="Output TSV.GZ for single-file mode (default: correct in place)")
     ap.add_argument("--bin-size-mm", type=float, default=2.0, help="2D histogram bin size in mm (default: 2.0)")
     ap.add_argument("--x-col", default="x_coordinate", help="X column name (default: x_coordinate)")
     ap.add_argument("--y-col", default="y_coordinate", help="Y column name (default: y_coordinate)")
     ap.add_argument("--write-shift-json", action="store_true", help="Write <out>.shift.json with dx/dy info")
+    ap.add_argument("--dry-run", action="store_true", help="List selected recordings without applying corrections")
     args = ap.parse_args(argv)
 
-    in_file = args.in_file
+    if args.input_dir is None:
+        return _fix_file(args.in_file, args)
+    if args.out is not None:
+        ap.error("--out requires a single input file")
+    return _fix_batch(args.input_dir.expanduser(), args)
+
+
+def _fix_batch(root: Path, args: argparse.Namespace) -> int:
+    if not root.is_dir():
+        print(f"Input directory does not exist: {root}", file=sys.stderr)
+        return 1
+
+    files = set()
+    for dataset, patterns in GAZE_FIX_PATTERNS.items():
+        for pattern in patterns:
+            relative_pattern = f"{dataset}/{pattern}"
+            matches = {path for path in root.glob(relative_pattern) if path.is_file()}
+            if not matches:
+                print(f"No match: {relative_pattern}", file=sys.stderr)
+            files.update(matches)
+
+    if not files:
+        print(f"No configured recordings found under {root}", file=sys.stderr)
+        return 1
+
+    failed = 0
+    for path in sorted(files):
+        try:
+            _fix_file(str(path), args)
+        except (OSError, ValueError, KeyError) as error:
+            failed += 1
+            print(f"Failed to correct {path}: {error}", file=sys.stderr)
+
+    action = "Would correct" if args.dry_run else "Corrected"
+    print(f"{action} {len(files) - failed} of {len(files)} matched recordings.")
+    return int(failed > 0)
+
+
+def _fix_file(in_file: str, args: argparse.Namespace) -> int:
     if not os.path.exists(in_file):
         raise FileNotFoundError(f"Input does not exist: {in_file}")
 
+    out_file = args.out or in_file
+    if args.dry_run:
+        if args.out:
+            print(f"Would correct {in_file} and write {out_file}")
+        else:
+            print(f"Would correct in place: {in_file}")
+        return 0
+
     # Sidecar with Columns
-    in_json = in_file.replace("tsv.gz", "json")
+    in_json = str(Path(in_file).with_suffix("").with_suffix(".json"))
     if not os.path.exists(in_json):
         raise FileNotFoundError(f"Sidecar json does not exist: {in_json}")
 
@@ -104,8 +158,6 @@ def main(argv: list[str] | None = None) -> int:
         y_col=args.y_col,
     )
 
-    # overwrite existing file
-    out_file = args.out or in_file #default_out_path(in_file)
     write_physio_tsv_gz_headerless(df_corr, out_file)
 
     print(f"Saved corrected TSV: {out_file}")
@@ -113,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # Update the sidecar JSON that corresponds to the physio file
     if not _same_path(in_file, out_file):
-        out_json = out_file.replace("tsv.gz", "json")
+        out_json = str(Path(out_file).with_suffix("").with_suffix(".json"))
     else:
         out_json = in_json
 
@@ -150,6 +202,8 @@ def main(argv: list[str] | None = None) -> int:
     save_json(out_json, sidecar)
     print(f"Updated sidecar with processing step: {out_json}")
 
+    if args.write_shift_json:
+        save_json(f"{out_file}.shift.json", {"dx": float(dx), "dy": float(dy)})
 
     return 0
 
